@@ -40,64 +40,44 @@ artifact = load_artifact(MODEL_PATH, MODEL_PATH.stat().st_mtime_ns)
 explore, evaluate = st.tabs(['Testar o modelo', 'Avaliação'])
 
 with explore:
-    mode = st.radio('Origem da imagem', ['Exemplos de teste', 'Grade editável'], horizontal=True)
     input_col, result_col = st.columns([1.35, 1], gap='large')
 
     with input_col:
         st.subheader('Imagem de entrada')
-        real = None
-        if mode == 'Exemplos de teste':
-            examples = artifact['examples']
-            index = st.selectbox('Escolha um exemplo', range(len(examples)),
-                                 format_func=lambda i: f'Exemplo {i + 1:02d}')
-            example = examples[index]
-            pixels = np.array(example['pixels'])
-            real = example['label']
-        else:
-            st.caption('Preencha as células com números inteiros de 0 a 16. Use 0 para o fundo e 16 para o traço mais claro.')
-            if st.button('Limpar grade', key='clear'):
-                st.session_state['grid_revision'] = st.session_state.get('grid_revision', 0) + 1
-            grid = pd.DataFrame(0, index=range(8), columns=[str(i) for i in range(1, 9)])
-            edited = st.data_editor(
-                grid, hide_index=True, width='stretch', height=322, num_rows='fixed',
-                column_config={column: st.column_config.NumberColumn(
-                    column, min_value=0, max_value=16, step=1, required=True,
-                ) for column in grid.columns},
-                key=f"grid_{st.session_state.get('grid_revision', 0)}",
-            )
-            pixels = edited.to_numpy(dtype=float, na_value=np.nan)
+        examples = artifact['examples']
+        index = st.selectbox(
+            'Escolha um exemplo de teste',
+            range(len(examples)),
+            format_func=lambda i: f'Exemplo {i + 1:02d}',
+        )
 
-        valid = (np.isfinite(pixels).all() and (pixels == np.floor(pixels)).all()
-                 and pixels.min() >= 0 and pixels.max() <= 16)
-        if valid:
-            preview = Image.fromarray(np.round(pixels * (255 / 16)).astype('uint8'))
-            preview = preview.resize((256, 256), Image.Resampling.NEAREST)
-            st.image(preview, width=252, caption='Prévia ampliada da imagem 8 × 8')
+        example = examples[index]
+        pixels = np.array(example['pixels'])
+        real = example['label']
+
+        preview = Image.fromarray(
+            np.round(pixels * (255 / 16)).astype('uint8')
+        )
+        preview = preview.resize((256, 256), Image.Resampling.NEAREST)
+        st.image(preview, width=252, caption='Prévia ampliada da imagem 8 × 8')
 
     with result_col:
         st.subheader('Predição')
-        has_ink = valid and bool(pixels.any())
-        if not valid:
-            st.warning('Preencha todos os pixels com valores inteiros entre 0 e 16.')
-        elif not has_ink:
-            st.info('Preencha pelo menos uma célula antes de classificar.')
 
-        can_predict = valid and has_ink
-        signature = (mode, real, pixels.tobytes())
-        if st.button('Classificar imagem', type='primary', disabled=not can_predict):
+        if st.button('Classificar imagem', type='primary'):
             prediction = int(artifact['model'].predict(pixels.reshape(1, 64))[0])
-            st.session_state['last_prediction'] = (signature, prediction)
+            st.session_state['last_prediction'] = (index, prediction)
 
         previous = st.session_state.get('last_prediction')
-        if can_predict and previous and previous[0] == signature:
+        if previous and previous[0] == index:
             prediction = previous[1]
             st.metric('Dígito previsto', str(prediction))
-            if real is not None:
-                st.write(f'Dígito real **{real}**')
-                if prediction == real:
-                    st.success('O modelo acertou este exemplo.')
-                else:
-                    st.warning('O modelo errou este exemplo.')
+            st.write(f'Dígito real **{real}**')
+
+            if prediction == real:
+                st.success('O modelo acertou este exemplo.')
+            else:
+                st.warning('O modelo errou este exemplo.')
 
 with evaluate:
     st.subheader('Resultado no conjunto de teste')

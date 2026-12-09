@@ -17,7 +17,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-O app já vem com o pipeline treinado em `modelo.joblib`. Escolha um exemplo de teste ou preencha a grade e clique em **Classificar imagem**. A aba **Avaliação** mostra as métricas e a matriz de confusão.
+O app já vem com o pipeline treinado em `modelo.joblib`. Escolha um exemplo de teste e clique em Classificar imagem. Compare o dígito previsto com o real. A aba Avaliação mostra as métricas e a matriz de confusão.
 
 Para uma demonstração sem Python ou servidor, abra `Reconhecedor_de_digitos.html` em um navegador. A versão HTML usa os parâmetros do mesmo SVM.
 
